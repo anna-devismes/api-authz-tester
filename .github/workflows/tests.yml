@@ -1,0 +1,75 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: python -m unittest -v
+
+      - name: Run API access-control cases
+        shell: bash
+        env:
+          ENABLE_LAB_RESET: "1"
+          LAB_RESET_TOKEN: admin-token
+        run: |
+          python -m flask --app demo_api run --port 5001 > /tmp/api.log 2>&1 &
+          API_PID=$!
+
+          cleanup() {
+            kill "$API_PID" 2>/dev/null || true
+            cat /tmp/api.log
+          }
+          trap cleanup EXIT
+
+          READY=0
+
+          for attempt in {1..30}; do
+            if ! kill -0 "$API_PID" 2>/dev/null; then
+              echo "API process exited before becoming ready."
+              exit 1
+            fi
+
+            STATUS=$(curl -s --max-time 1 -o /dev/null -w "%{http_code}" \
+              http://127.0.0.1:5001/documents/1 || true)
+
+            if [ "$STATUS" = "401" ]; then
+              READY=1
+              break
+            fi
+
+            sleep 1
+          done
+
+          if [ "$READY" != "1" ]; then
+            echo "API did not become ready."
+            exit 1
+          fi
+
+          python runner.py --reset-lab
+          python runner.py --reset-lab --format json > /tmp/authz-report.json
+          python -m json.tool /tmp/authz-report.json

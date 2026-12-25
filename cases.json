@@ -1,0 +1,154 @@
+[
+  {
+    "name": "Alice can read her own document",
+    "document_id": 1,
+    "token": "alice-token",
+    "expected_status": 200
+  },
+  {
+    "name": "Bob can read his own document",
+    "document_id": 2,
+    "token": "bob-token",
+    "expected_status": 200
+  },
+  {
+    "name": "Alice cannot read Bob's document",
+    "document_id": 2,
+    "token": "alice-token",
+    "expected_status": 403
+  },
+  {
+    "name": "Bob cannot read Alice's document",
+    "document_id": 1,
+    "token": "bob-token",
+    "expected_status": 403
+  },
+  {
+    "name": "Admin can read Alice's document",
+    "document_id": 1,
+    "token": "admin-token",
+    "expected_status": 200
+  },
+  {
+    "name": "Admin can read Bob's document",
+    "document_id": 2,
+    "token": "admin-token",
+    "expected_status": 200
+  },
+  {
+    "name": "Missing API key is rejected",
+    "document_id": 1,
+    "token": null,
+    "expected_status": 401
+  },
+  {
+    "name": "Unknown API key is rejected",
+    "document_id": 1,
+    "token": "invalid-token",
+    "expected_status": 401
+  },
+  {
+    "name": "Missing document returns 404 for authenticated user",
+    "document_id": 999,
+    "token": "alice-token",
+    "expected_status": 404
+  },
+  {
+    "name": "Alice can update her own document",
+    "method": "PATCH",
+    "document_id": 1,
+    "token": "alice-token",
+    "json": {"title": "Updated by Alice"},
+    "expected_status": 200,
+    "expected_json": {
+      "id": 1,
+      "owner": "alice",
+      "title": "Updated by Alice"
+    }
+  },
+  {
+    "name": "Bob cannot update Alice's document",
+    "method": "PATCH",
+    "document_id": 1,
+    "token": "bob-token",
+    "json": {"title": "Changed by Bob"},
+    "expected_status": 403,
+    "assert_unchanged": true,
+    "verification_token": "admin-token"
+  },
+  {
+    "name": "Alice cannot change document ownership",
+    "method": "PATCH",
+    "document_id": 1,
+    "token": "alice-token",
+    "json": {"owner": "bob"},
+    "expected_status": 400,
+    "assert_unchanged": true,
+    "verification_token": "admin-token"
+  },
+  {
+    "name": "Admin can update Bob's document",
+    "method": "PATCH",
+    "document_id": 2,
+    "token": "admin-token",
+    "json": {"title": "Updated by admin"},
+    "expected_status": 200,
+    "expected_json": {
+      "id": 2,
+      "owner": "bob",
+      "title": "Updated by admin"
+    }
+  },
+  {
+    "name": "Invalid content rejects the entire update",
+    "method": "PATCH",
+    "document_id": 1,
+    "token": "alice-token",
+    "json": {
+      "title": "This title must not be saved",
+      "content": 123
+    },
+    "expected_status": 400,
+    "assert_unchanged": true,
+    "verification_token": "admin-token"
+  },
+  {
+    "name": "Missing API key cannot update a document",
+    "method": "PATCH",
+    "document_id": 1,
+    "token": null,
+    "json": {"title": "Unauthenticated change"},
+    "expected_status": 401,
+    "assert_unchanged": true,
+    "verification_token": "admin-token"
+  },
+  {
+    "name": "Invalid API key cannot update a document",
+    "method": "PATCH",
+    "document_id": 1,
+    "token": "invalid-token",
+    "json": {"title": "Invalid token change"},
+    "expected_status": 401,
+    "assert_unchanged": true,
+    "verification_token": "admin-token"
+  },
+  {
+    "name": "Empty update is rejected",
+    "method": "PATCH",
+    "document_id": 1,
+    "token": "alice-token",
+    "json": {},
+    "expected_status": 400,
+    "assert_unchanged": true,
+    "verification_token": "admin-token"
+  },
+  {
+    "name": "Updating a missing document returns 404",
+    "method": "PATCH",
+    "document_id": 999,
+    "token": "admin-token",
+    "json": {"title": "Missing document"},
+    "expected_status": 404
+  }
+
+]
